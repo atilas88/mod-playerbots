@@ -24,6 +24,7 @@
 #include "SSCStrategy.h"
 #include "Strategy.h"
 #include "TKStrategy.h"
+#include "TotCStrategy.h"
 #include "UldStrategy.h"
 #include "VoAStrategy.h"
 #include "ZAStrategy.h"
@@ -52,6 +53,7 @@ public:
         creators["onyxia"] = &RaidStrategyContext::onyxia;
         creators["icc"] = &RaidStrategyContext::icc;
         creators["rs"] = &RaidStrategyContext::rs;
+        creators["totc"] = &RaidStrategyContext::totc;
     }
 
 private:
@@ -74,6 +76,7 @@ private:
     static Strategy* ulduar(PlayerbotAI* botAI) { return new RaidUlduarStrategy(botAI); }
     static Strategy* icc(PlayerbotAI* botAI) { return new RaidIccStrategy(botAI); }
     static Strategy* rs(PlayerbotAI* botAI) { return new RaidRsStrategy(botAI); }
+    static Strategy* totc(PlayerbotAI* botAI) { return new RaidTotCStrategy(botAI); }
 };
 
 #endif
