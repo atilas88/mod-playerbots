@@ -100,6 +100,70 @@ protected:
     bool Calculate() override;
 };
 
+class TotCJaraxxusStateValue : public CalculatedValue<TrialOfTheCrusader::JaraxxusState>
+{
+public:
+    TotCJaraxxusStateValue(PlayerbotAI* botAI)
+        : CalculatedValue<TrialOfTheCrusader::JaraxxusState>(botAI, "totc jaraxxus state",
+                                                             TrialOfTheCrusader::VALUE_CHECK_INTERVAL)
+    {
+    }
+
+protected:
+    TrialOfTheCrusader::JaraxxusState Calculate() override;
+};
+
+class TotCIncinerateTargetValue : public ObjectGuidCalculatedValue
+{
+public:
+    TotCIncinerateTargetValue(PlayerbotAI* botAI)
+        : ObjectGuidCalculatedValue(botAI, "totc incinerate target", TrialOfTheCrusader::VALUE_CHECK_INTERVAL)
+    {
+    }
+
+protected:
+    ObjectGuid Calculate() override;
+};
+
+class TotCAnubarakStateValue : public CalculatedValue<TrialOfTheCrusader::AnubarakState>
+{
+public:
+    TotCAnubarakStateValue(PlayerbotAI* botAI)
+        : CalculatedValue<TrialOfTheCrusader::AnubarakState>(botAI, "totc anubarak state",
+                                                             TrialOfTheCrusader::VALUE_CHECK_INTERVAL)
+    {
+    }
+
+protected:
+    TrialOfTheCrusader::AnubarakState Calculate() override;
+};
+
+class TotCTwinsStateValue : public CalculatedValue<TrialOfTheCrusader::TwinsState>
+{
+public:
+    TotCTwinsStateValue(PlayerbotAI* botAI)
+        : CalculatedValue<TrialOfTheCrusader::TwinsState>(botAI, "totc twins state",
+                                                          TrialOfTheCrusader::VALUE_CHECK_INTERVAL)
+    {
+    }
+
+protected:
+    TrialOfTheCrusader::TwinsState Calculate() override;
+};
+
+class TotCChampionsStateValue : public CalculatedValue<TrialOfTheCrusader::ChampionsState>
+{
+public:
+    TotCChampionsStateValue(PlayerbotAI* botAI)
+        : CalculatedValue<TrialOfTheCrusader::ChampionsState>(botAI, "totc champions state",
+                                                              TrialOfTheCrusader::CHAMPIONS_STATE_CHECK_INTERVAL)
+    {
+    }
+
+protected:
+    TrialOfTheCrusader::ChampionsState Calculate() override;
+};
+
 class RaidTotCValueContext : public NamedObjectContext<UntypedValue>
 {
 public:
@@ -112,6 +176,11 @@ public:
         creators["totc snobold target"] = &RaidTotCValueContext::totc_snobold_target;
         creators["totc cleanse partner"] = &RaidTotCValueContext::totc_cleanse_partner;
         creators["totc bile crowded"] = &RaidTotCValueContext::totc_bile_crowded;
+        creators["totc jaraxxus state"] = &RaidTotCValueContext::totc_jaraxxus_state;
+        creators["totc incinerate target"] = &RaidTotCValueContext::totc_incinerate_target;
+        creators["totc anubarak state"] = &RaidTotCValueContext::totc_anubarak_state;
+        creators["totc twins state"] = &RaidTotCValueContext::totc_twins_state;
+        creators["totc champions state"] = &RaidTotCValueContext::totc_champions_state;
     }
 
 private:
@@ -122,6 +191,11 @@ private:
     static UntypedValue* totc_snobold_target(PlayerbotAI* botAI) { return new TotCSnoboldTargetValue(botAI); }
     static UntypedValue* totc_cleanse_partner(PlayerbotAI* botAI) { return new TotCCleansePartnerValue(botAI); }
     static UntypedValue* totc_bile_crowded(PlayerbotAI* botAI) { return new TotCBileCrowdedValue(botAI); }
+    static UntypedValue* totc_jaraxxus_state(PlayerbotAI* botAI) { return new TotCJaraxxusStateValue(botAI); }
+    static UntypedValue* totc_incinerate_target(PlayerbotAI* botAI) { return new TotCIncinerateTargetValue(botAI); }
+    static UntypedValue* totc_anubarak_state(PlayerbotAI* botAI) { return new TotCAnubarakStateValue(botAI); }
+    static UntypedValue* totc_twins_state(PlayerbotAI* botAI) { return new TotCTwinsStateValue(botAI); }
+    static UntypedValue* totc_champions_state(PlayerbotAI* botAI) { return new TotCChampionsStateValue(botAI); }
 };
 
 #endif

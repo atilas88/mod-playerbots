@@ -50,6 +50,17 @@ int32 GetActiveEncounter(Player* bot)
     return ENCOUNTER_NONE;
 }
 
+bool IsTwinsPull(Player* bot)
+{
+    if (!bot || bot->GetMapId() != MAP_TRIAL_OF_THE_CRUSADER)
+        return false;
+
+    // The twins and their portals stand in the arena from the Champions' death until the pull.
+    InstanceScript* instance = bot->GetInstanceScript();
+    return instance && instance->GetBossState(DATA_CHAMPIONS) == DONE && instance->GetBossState(DATA_TWINS) != DONE &&
+           instance->GetBossState(DATA_TWINS) != IN_PROGRESS;
+}
+
 uint32 DifficultySpell(Unit const* unit, uint32 spellId)
 {
     return sSpellMgr->GetSpellIdForDifficulty(spellId, unit);
@@ -74,6 +85,11 @@ bool IsCastingDifficultySpell(Unit const* unit, uint32 spellId)
     }
 
     return false;
+}
+
+bool IsInsideArena(float x, float y)
+{
+    return ARENA_CENTER.GetExactDist2d(x, y) <= ARENA_SAFE_RADIUS;
 }
 
 bool IsHoldingTarget(PlayerbotAI* botAI)
@@ -193,6 +209,43 @@ float GetChargeLaneOffset(Player* bot, ChargeLine const& line)
     return (bot->GetPositionX() - line.x) * line.dirY - (bot->GetPositionY() - line.y) * line.dirX;
 }
 
+bool HasLegionFlame(Unit const* unit)
+{
+    return HasDifficultyAura(unit, SPELL_LEGION_FLAME) || HasDifficultyAura(unit, SPELL_LEGION_FLAME_PERIODIC);
+}
+
+Position const* GetNearestPatch(AnubarakState const& state, Position const& from)
+{
+    Position const* best = nullptr;
+    for (Position const& patch : state.patches)
+    {
+        if (!best || from.GetExactDist2d(patch) < from.GetExactDist2d(*best))
+            best = &patch;
+    }
+
+    return best;
+}
+
+bool NeedsEssenceSwap(PlayerbotAI* botAI)
+{
+    TwinsState const& state = botAI->GetAiObjectContext()->GetValue<TwinsState>("totc twins state")->RefGet();
+    return state.wantedEssence && !state.portal.IsEmpty() &&
+           !HasDifficultyAura(botAI->GetBot(), state.wantedEssence);
+}
+
+Creature* GetAssignedTwin(PlayerbotAI* botAI)
+{
+    TwinsState const& state = botAI->GetAiObjectContext()->GetValue<TwinsState>("totc twins state")->RefGet();
+    return GetLiveCreature(botAI, PlayerbotAI::IsMainTank(botAI->GetBot()) ? state.fjola : state.eydis);
+}
+
+Position GetChampionKiteSpot(uint32 slot)
+{
+    float const angle = CHAMPION_KITE_ANGLE + (slot ? -CHAMPION_KITE_HALF_SPREAD : CHAMPION_KITE_HALF_SPREAD);
+    return {ARENA_CENTER.GetPositionX() + CHAMPION_KITE_RADIUS * std::cos(angle),
+            ARENA_CENTER.GetPositionY() + CHAMPION_KITE_RADIUS * std::sin(angle), ARENA_CENTER.GetPositionZ()};
+}
+
 bool CastTaunt(PlayerbotAI* botAI, Unit* target)
 {
     switch (botAI->GetBot()->getClass())
@@ -253,6 +306,25 @@ bool CastOffensiveDispel(PlayerbotAI* botAI, Unit* target)
             return CastFirstAvailable(botAI, target, {"spellsteal"});
         case CLASS_HUNTER:
             return CastFirstAvailable(botAI, target, {"tranquilizing shot"});
+        default:
+            break;
+    }
+
+    return false;
+}
+
+bool CastDirectHeal(PlayerbotAI* botAI, Unit* target)
+{
+    switch (botAI->GetBot()->getClass())
+    {
+        case CLASS_PRIEST:
+            return CastFirstAvailable(botAI, target, {"penance", "flash heal", "greater heal"});
+        case CLASS_PALADIN:
+            return CastFirstAvailable(botAI, target, {"holy shock", "flash of light", "holy light"});
+        case CLASS_SHAMAN:
+            return CastFirstAvailable(botAI, target, {"riptide", "lesser healing wave", "healing wave"});
+        case CLASS_DRUID:
+            return CastFirstAvailable(botAI, target, {"swiftmend", "nourish", "regrowth"});
         default:
             break;
     }

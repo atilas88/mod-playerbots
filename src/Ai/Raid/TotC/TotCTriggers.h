@@ -100,4 +100,123 @@ public:
     bool IsActive() override;
 };
 
+class TotCLegionFlameTrigger : public Trigger
+{
+public:
+    TotCLegionFlameTrigger(PlayerbotAI* botAI) : Trigger(botAI, "totc legion flame") {}
+    bool IsActive() override;
+};
+
+class TotCIncinerateFleshTrigger : public Trigger
+{
+public:
+    TotCIncinerateFleshTrigger(PlayerbotAI* botAI) : Trigger(botAI, "totc incinerate flesh") {}
+    bool IsActive() override;
+};
+
+class TotCJaraxxusAddsTrigger : public Trigger
+{
+public:
+    TotCJaraxxusAddsTrigger(PlayerbotAI* botAI) : Trigger(botAI, "totc jaraxxus adds") {}
+    bool IsActive() override;
+};
+
+class TotCJaraxxusAddTankTrigger : public Trigger
+{
+public:
+    TotCJaraxxusAddTankTrigger(PlayerbotAI* botAI) : Trigger(botAI, "totc jaraxxus add tank") {}
+    bool IsActive() override;
+};
+
+class TotCAnubSphereNeededTrigger : public Trigger
+{
+public:
+    TotCAnubSphereNeededTrigger(PlayerbotAI* botAI) : Trigger(botAI, "totc anub sphere needed") {}
+    bool IsActive() override;
+};
+
+class TotCAnubAddTankTrigger : public Trigger
+{
+public:
+    TotCAnubAddTankTrigger(PlayerbotAI* botAI) : Trigger(botAI, "totc anub add tank") {}
+    bool IsActive() override;
+};
+
+class TotCAnubBurrowerPatchTrigger : public Trigger
+{
+public:
+    TotCAnubBurrowerPatchTrigger(PlayerbotAI* botAI) : Trigger(botAI, "totc anub burrower patch") {}
+    bool IsActive() override;
+};
+
+class TotCAnubBurrowersTrigger : public Trigger
+{
+public:
+    TotCAnubBurrowersTrigger(PlayerbotAI* botAI) : Trigger(botAI, "totc anub burrowers") {}
+    bool IsActive() override;
+};
+
+class TotCAnubPursuedTrigger : public Trigger
+{
+public:
+    TotCAnubPursuedTrigger(PlayerbotAI* botAI) : Trigger(botAI, "totc anub pursued") {}
+    bool IsActive() override;
+};
+
+class TotCTwinsWrongEssenceTrigger : public Trigger
+{
+public:
+    TotCTwinsWrongEssenceTrigger(PlayerbotAI* botAI) : Trigger(botAI, "totc twins wrong essence") {}
+    bool IsActive() override;
+};
+
+class TotCTwinsTankTrigger : public Trigger
+{
+public:
+    TotCTwinsTankTrigger(PlayerbotAI* botAI) : Trigger(botAI, "totc twins tank") {}
+    bool IsActive() override;
+};
+
+class TotCTwinsCampTrigger : public Trigger
+{
+public:
+    TotCTwinsCampTrigger(PlayerbotAI* botAI) : Trigger(botAI, "totc twins camp") {}
+    bool IsActive() override;
+};
+
+class TotCTwinsTargetTrigger : public Trigger
+{
+public:
+    TotCTwinsTargetTrigger(PlayerbotAI* botAI) : Trigger(botAI, "totc twins target") {}
+    bool IsActive() override;
+};
+
+class TotCChampionsPickUpTrigger : public Trigger
+{
+public:
+    TotCChampionsPickUpTrigger(PlayerbotAI* botAI) : Trigger(botAI, "totc champions pick up") {}
+    bool IsActive() override;
+};
+
+class TotCChampionsKiteTrigger : public Trigger
+{
+public:
+    TotCChampionsKiteTrigger(PlayerbotAI* botAI) : Trigger(botAI, "totc champions kite") {}
+    bool IsActive() override;
+};
+
+class TotCChampionsFocusTrigger : public Trigger
+{
+public:
+    TotCChampionsFocusTrigger(PlayerbotAI* botAI) : Trigger(botAI, "totc champions focus") {}
+    bool IsActive() override;
+};
+
+class TotCChampionsSpreadTrigger : public Trigger
+{
+public:
+    TotCChampionsSpreadTrigger(PlayerbotAI* botAI) : Trigger(botAI, "totc champions spread") {}
+    bool IsActive() override;
+};
+
 #endif

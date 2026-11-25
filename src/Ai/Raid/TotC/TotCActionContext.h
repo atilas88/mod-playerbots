@@ -28,6 +28,23 @@ public:
         creators["totc worm avoid front"] = &RaidTotCActionContext::totc_worm_avoid_front;
         creators["totc attack worm"] = &RaidTotCActionContext::totc_attack_worm;
         creators["totc icehowl dodge"] = &RaidTotCActionContext::totc_icehowl_dodge;
+        creators["totc legion flame run"] = &RaidTotCActionContext::totc_legion_flame_run;
+        creators["totc heal incinerate"] = &RaidTotCActionContext::totc_heal_incinerate;
+        creators["totc attack jaraxxus add"] = &RaidTotCActionContext::totc_attack_jaraxxus_add;
+        creators["totc jaraxxus add tank"] = &RaidTotCActionContext::totc_jaraxxus_add_tank;
+        creators["totc anub drop sphere"] = &RaidTotCActionContext::totc_anub_drop_sphere;
+        creators["totc anub add tank"] = &RaidTotCActionContext::totc_anub_add_tank;
+        creators["totc anub move to permafrost"] = &RaidTotCActionContext::totc_anub_move_to_permafrost;
+        creators["totc attack burrower"] = &RaidTotCActionContext::totc_attack_burrower;
+        creators["totc anub run to permafrost"] = &RaidTotCActionContext::totc_anub_run_to_permafrost;
+        creators["totc twins take essence"] = &RaidTotCActionContext::totc_twins_take_essence;
+        creators["totc twins tank"] = &RaidTotCActionContext::totc_twins_tank;
+        creators["totc twins tank position"] = &RaidTotCActionContext::totc_twins_tank_position;
+        creators["totc attack twin"] = &RaidTotCActionContext::totc_attack_twin;
+        creators["totc champions pick up"] = &RaidTotCActionContext::totc_champions_pick_up;
+        creators["totc champions kite"] = &RaidTotCActionContext::totc_champions_kite;
+        creators["totc attack champion"] = &RaidTotCActionContext::totc_attack_champion;
+        creators["totc champions spread"] = &RaidTotCActionContext::totc_champions_spread;
     }
 
 private:
@@ -43,6 +60,26 @@ private:
     static Action* totc_worm_avoid_front(PlayerbotAI* botAI) { return new TotCWormAvoidFrontAction(botAI); }
     static Action* totc_attack_worm(PlayerbotAI* botAI) { return new TotCAttackWormAction(botAI); }
     static Action* totc_icehowl_dodge(PlayerbotAI* botAI) { return new TotCIcehowlDodgeAction(botAI); }
+    static Action* totc_legion_flame_run(PlayerbotAI* botAI) { return new TotCLegionFlameRunAction(botAI); }
+    static Action* totc_heal_incinerate(PlayerbotAI* botAI) { return new TotCHealIncinerateAction(botAI); }
+    static Action* totc_attack_jaraxxus_add(PlayerbotAI* botAI) { return new TotCAttackJaraxxusAddAction(botAI); }
+    static Action* totc_jaraxxus_add_tank(PlayerbotAI* botAI) { return new TotCJaraxxusAddTankAction(botAI); }
+    static Action* totc_anub_drop_sphere(PlayerbotAI* botAI) { return new TotCAnubDropSphereAction(botAI); }
+    static Action* totc_anub_add_tank(PlayerbotAI* botAI) { return new TotCAnubAddTankAction(botAI); }
+    static Action* totc_anub_move_to_permafrost(PlayerbotAI* botAI)
+    {
+        return new TotCAnubMoveToPermafrostAction(botAI);
+    }
+    static Action* totc_attack_burrower(PlayerbotAI* botAI) { return new TotCAttackBurrowerAction(botAI); }
+    static Action* totc_anub_run_to_permafrost(PlayerbotAI* botAI) { return new TotCAnubRunToPermafrostAction(botAI); }
+    static Action* totc_twins_take_essence(PlayerbotAI* botAI) { return new TotCTwinsTakeEssenceAction(botAI); }
+    static Action* totc_twins_tank(PlayerbotAI* botAI) { return new TotCTwinsTankAction(botAI); }
+    static Action* totc_twins_tank_position(PlayerbotAI* botAI) { return new TotCTwinsTankPositionAction(botAI); }
+    static Action* totc_attack_twin(PlayerbotAI* botAI) { return new TotCAttackTwinAction(botAI); }
+    static Action* totc_champions_pick_up(PlayerbotAI* botAI) { return new TotCChampionsPickUpAction(botAI); }
+    static Action* totc_champions_kite(PlayerbotAI* botAI) { return new TotCChampionsKiteAction(botAI); }
+    static Action* totc_attack_champion(PlayerbotAI* botAI) { return new TotCAttackChampionAction(botAI); }
+    static Action* totc_champions_spread(PlayerbotAI* botAI) { return new TotCChampionsSpreadAction(botAI); }
 };
 
 #endif

@@ -97,4 +97,124 @@ public:
     bool Execute(Event event) override;
 };
 
+class TotCLegionFlameRunAction : public MovementAction
+{
+public:
+    TotCLegionFlameRunAction(PlayerbotAI* botAI) : MovementAction(botAI, "totc legion flame run") {}
+    bool Execute(Event event) override;
+};
+
+class TotCHealIncinerateAction : public Action
+{
+public:
+    TotCHealIncinerateAction(PlayerbotAI* botAI) : Action(botAI, "totc heal incinerate") {}
+    bool Execute(Event event) override;
+    bool isUseful() override;
+};
+
+class TotCAttackJaraxxusAddAction : public AttackAction
+{
+public:
+    TotCAttackJaraxxusAddAction(PlayerbotAI* botAI) : AttackAction(botAI, "totc attack jaraxxus add") {}
+    bool Execute(Event event) override;
+};
+
+class TotCJaraxxusAddTankAction : public AttackAction
+{
+public:
+    TotCJaraxxusAddTankAction(PlayerbotAI* botAI) : AttackAction(botAI, "totc jaraxxus add tank") {}
+    bool Execute(Event event) override;
+};
+
+class TotCAnubDropSphereAction : public AttackAction
+{
+public:
+    TotCAnubDropSphereAction(PlayerbotAI* botAI) : AttackAction(botAI, "totc anub drop sphere") {}
+    bool Execute(Event event) override;
+};
+
+class TotCAnubAddTankAction : public AttackAction
+{
+public:
+    TotCAnubAddTankAction(PlayerbotAI* botAI) : AttackAction(botAI, "totc anub add tank") {}
+    bool Execute(Event event) override;
+};
+
+class TotCAnubMoveToPermafrostAction : public MovementAction
+{
+public:
+    TotCAnubMoveToPermafrostAction(PlayerbotAI* botAI) : MovementAction(botAI, "totc anub move to permafrost") {}
+    bool Execute(Event event) override;
+};
+
+class TotCAttackBurrowerAction : public AttackAction
+{
+public:
+    TotCAttackBurrowerAction(PlayerbotAI* botAI) : AttackAction(botAI, "totc attack burrower") {}
+    bool Execute(Event event) override;
+};
+
+class TotCAnubRunToPermafrostAction : public MovementAction
+{
+public:
+    TotCAnubRunToPermafrostAction(PlayerbotAI* botAI) : MovementAction(botAI, "totc anub run to permafrost") {}
+    bool Execute(Event event) override;
+};
+
+class TotCTwinsTakeEssenceAction : public MovementAction
+{
+public:
+    TotCTwinsTakeEssenceAction(PlayerbotAI* botAI) : MovementAction(botAI, "totc twins take essence") {}
+    bool Execute(Event event) override;
+};
+
+class TotCTwinsTankAction : public AttackAction
+{
+public:
+    TotCTwinsTankAction(PlayerbotAI* botAI) : AttackAction(botAI, "totc twins tank") {}
+    bool Execute(Event event) override;
+};
+
+class TotCTwinsTankPositionAction : public MovementAction
+{
+public:
+    TotCTwinsTankPositionAction(PlayerbotAI* botAI) : MovementAction(botAI, "totc twins tank position") {}
+    bool Execute(Event event) override;
+};
+
+class TotCAttackTwinAction : public AttackAction
+{
+public:
+    TotCAttackTwinAction(PlayerbotAI* botAI) : AttackAction(botAI, "totc attack twin") {}
+    bool Execute(Event event) override;
+};
+
+class TotCChampionsPickUpAction : public AttackAction
+{
+public:
+    TotCChampionsPickUpAction(PlayerbotAI* botAI) : AttackAction(botAI, "totc champions pick up") {}
+    bool Execute(Event event) override;
+};
+
+class TotCChampionsKiteAction : public MovementAction
+{
+public:
+    TotCChampionsKiteAction(PlayerbotAI* botAI) : MovementAction(botAI, "totc champions kite") {}
+    bool Execute(Event event) override;
+};
+
+class TotCAttackChampionAction : public AttackAction
+{
+public:
+    TotCAttackChampionAction(PlayerbotAI* botAI) : AttackAction(botAI, "totc attack champion") {}
+    bool Execute(Event event) override;
+};
+
+class TotCChampionsSpreadAction : public MovementAction
+{
+public:
+    TotCChampionsSpreadAction(PlayerbotAI* botAI) : MovementAction(botAI, "totc champions spread") {}
+    bool Execute(Event event) override;
+};
+
 #endif

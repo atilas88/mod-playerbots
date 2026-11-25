@@ -20,11 +20,6 @@ BeastsState const& GetBeastsState(PlayerbotAI* botAI)
 {
     return botAI->GetAiObjectContext()->GetValue<BeastsState>("totc beasts state")->RefGet();
 }
-
-bool IsInsideArena(float x, float y)
-{
-    return ARENA_CENTER.GetExactDist2d(x, y) <= ARENA_SAFE_RADIUS;
-}
 }
 
 bool TotCGormokTauntAction::Execute(Event /*event*/)

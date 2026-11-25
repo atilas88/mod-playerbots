@@ -175,3 +175,167 @@ bool TotCIcehowlChargeTrigger::IsActive()
 
     return std::fabs(GetChargeLaneOffset(bot, line)) < CHARGE_LANE_HALF_WIDTH;
 }
+
+bool TotCLegionFlameTrigger::IsActive()
+{
+    return HasLegionFlame(bot);
+}
+
+bool TotCIncinerateFleshTrigger::IsActive()
+{
+    return !AI_VALUE(ObjectGuid, "totc incinerate target").IsEmpty();
+}
+
+bool TotCJaraxxusAddsTrigger::IsActive()
+{
+    if (PlayerbotAI::IsTank(bot) || PlayerbotAI::IsHeal(bot))
+        return false;
+
+    ObjectGuid const priority = AI_VALUE_REF(JaraxxusState, "totc jaraxxus state").priority;
+    if (priority.IsEmpty() || bot->GetTarget() == priority)
+        return false;
+
+    return !HasLiveSkullMark(botAI);
+}
+
+bool TotCJaraxxusAddTankTrigger::IsActive()
+{
+    if (!PlayerbotAI::IsTank(bot))
+        return false;
+
+    JaraxxusState const& state = AI_VALUE_REF(JaraxxusState, "totc jaraxxus state");
+    if (state.looseAdd.IsEmpty())
+        return false;
+
+    // Whoever holds Jaraxxus stays on him.
+    Creature* boss = GetLiveCreature(botAI, state.boss);
+    return !boss || boss->GetVictim() != bot;
+}
+
+bool TotCAnubSphereNeededTrigger::IsActive()
+{
+    ObjectGuid const sphere = AI_VALUE_REF(AnubarakState, "totc anubarak state").sphereToDrop;
+    return !sphere.IsEmpty() && bot->GetTarget() != sphere;
+}
+
+bool TotCAnubAddTankTrigger::IsActive()
+{
+    if (!PlayerbotAI::IsTank(bot))
+        return false;
+
+    AnubarakState const& state = AI_VALUE_REF(AnubarakState, "totc anubarak state");
+    if (state.looseBurrower.IsEmpty())
+        return false;
+
+    // Whoever holds Anub'arak stays on him.
+    Creature* boss = GetLiveCreature(botAI, state.boss);
+    return !boss || state.submerged || boss->GetVictim() != bot;
+}
+
+bool TotCAnubBurrowerPatchTrigger::IsActive()
+{
+    if (!IsHoldingTarget(botAI))
+        return false;
+
+    AnubarakState const& state = AI_VALUE_REF(AnubarakState, "totc anubarak state");
+    Unit* target = AI_VALUE(Unit*, "current target");
+    if (!target || target->GetEntry() != NPC_NERUBIAN_BURROWER)
+        return false;
+
+    // A Burrower standing on Permafrost cannot dig in and come back at full health.
+    Position const* patch = GetNearestPatch(state, bot->GetPosition());
+    return patch && bot->GetExactDist2d(*patch) > PERMAFROST_HOLD_RANGE;
+}
+
+bool TotCAnubBurrowersTrigger::IsActive()
+{
+    if (PlayerbotAI::IsTank(bot) || PlayerbotAI::IsHeal(bot))
+        return false;
+
+    AnubarakState const& state = AI_VALUE_REF(AnubarakState, "totc anubarak state");
+    if (state.burrower.IsEmpty() || !state.sphereToDrop.IsEmpty() || bot->GetTarget() == state.burrower)
+        return false;
+
+    return !HasLiveSkullMark(botAI);
+}
+
+bool TotCAnubPursuedTrigger::IsActive()
+{
+    return bot->HasAura(SPELL_PURSUED_BY_ANUBARAK);
+}
+
+bool TotCTwinsWrongEssenceTrigger::IsActive()
+{
+    return NeedsEssenceSwap(botAI);
+}
+
+bool TotCTwinsTankTrigger::IsActive()
+{
+    if (!PlayerbotAI::IsTank(bot))
+        return false;
+
+    Creature* twin = GetAssignedTwin(botAI);
+    return twin && twin->IsInCombat() && twin->GetVictim() != bot;
+}
+
+bool TotCTwinsCampTrigger::IsActive()
+{
+    if (!PlayerbotAI::IsTank(bot))
+        return false;
+
+    Creature* twin = GetAssignedTwin(botAI);
+    if (!twin || twin->GetVictim() != bot)
+        return false;
+
+    Position const& camp = twin->GetEntry() == NPC_FJOLA_LIGHTBANE ? TWINS_CAMP_FJOLA : TWINS_CAMP_EYDIS;
+    return bot->GetExactDist2d(camp) > TWINS_CAMP_RANGE;
+}
+
+bool TotCTwinsTargetTrigger::IsActive()
+{
+    if (PlayerbotAI::IsTank(bot) || PlayerbotAI::IsHeal(bot))
+        return false;
+
+    if (GetActiveEncounter(bot) != static_cast<int32>(DATA_TWINS))
+        return false;
+
+    ObjectGuid const target = AI_VALUE_REF(TwinsState, "totc twins state").damageTarget;
+    if (target.IsEmpty() || bot->GetTarget() == target)
+        return false;
+
+    return !HasLiveSkullMark(botAI);
+}
+
+bool TotCChampionsPickUpTrigger::IsActive()
+{
+    ObjectGuid const guid = AI_VALUE_REF(ChampionsState, "totc champions state").kiteTarget;
+    Creature* champion = GetLiveCreature(botAI, guid);
+    return champion && (bot->GetTarget() != guid || champion->GetVictim() != bot);
+}
+
+bool TotCChampionsKiteTrigger::IsActive()
+{
+    ChampionsState const& state = AI_VALUE_REF(ChampionsState, "totc champions state");
+    Creature* champion = GetLiveCreature(botAI, state.kiteTarget);
+    if (!champion || champion->GetVictim() != bot)
+        return false;
+
+    return bot->GetExactDist2d(GetChampionKiteSpot(state.kiteSlot)) > CHAMPION_KITE_RANGE;
+}
+
+bool TotCChampionsFocusTrigger::IsActive()
+{
+    if (PlayerbotAI::IsHeal(bot))
+        return false;
+
+    ChampionsState const& state = AI_VALUE_REF(ChampionsState, "totc champions state");
+    if (state.focus.IsEmpty() || !state.kiteTarget.IsEmpty() || bot->GetTarget() == state.focus)
+        return false;
+
+    return !HasLiveSkullMark(botAI);
+}
+
+bool TotCChampionsSpreadTrigger::IsActive()
+{
+    return AI_VALUE_REF(ChampionsState, "totc champions state").crowded;
+}
