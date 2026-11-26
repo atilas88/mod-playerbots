@@ -125,6 +125,7 @@ constexpr float GORMOK_RANGED_DISTANCE = 24.0f;
 constexpr float CLEANSE_RANGE = 6.0f;  // a Burning Bile pulse reaches 10 yd
 constexpr float CLEANSE_APPROACH = 4.0f;
 constexpr float BILE_SPREAD_DISTANCE = 11.0f;
+constexpr float WORM_BALANCE_MARGIN = 10.0f;  // health percent one worm may fall behind the other in heroic
 constexpr float WORM_FRONT_RANGE = 22.0f;
 constexpr float WORM_FRONT_ARC = static_cast<float>(M_PI) / 2.0f;
 constexpr float WORM_FLANK_ANGLE = 2.0f * static_cast<float>(M_PI) / 3.0f;
@@ -257,7 +258,7 @@ bool HasLiveSkullMark(PlayerbotAI* botAI);
 Creature* GetLiveCreature(PlayerbotAI* botAI, ObjectGuid guid);
 bool IsWormSubmerged(Unit const* worm);
 bool IsWormMobile(Unit const* worm);
-Creature* GetAssignedWorm(PlayerbotAI* botAI);
+Creature* GetAssignedBeast(PlayerbotAI* botAI);
 Creature* GetPriorityWorm(PlayerbotAI* botAI);
 uint32 GetImpaleStacks(Unit const* unit);
 bool GetChargeLine(PlayerbotAI* botAI, ChargeLine& line);

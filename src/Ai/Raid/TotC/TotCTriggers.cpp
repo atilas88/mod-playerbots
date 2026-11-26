@@ -129,7 +129,7 @@ bool TotCWormTankTrigger::IsActive()
     if (!PlayerbotAI::IsTank(bot))
         return false;
 
-    Creature* worm = GetAssignedWorm(botAI);
+    Creature* worm = GetAssignedBeast(botAI);
     return worm && !IsWormSubmerged(worm) && worm->GetVictim() != bot;
 }
 

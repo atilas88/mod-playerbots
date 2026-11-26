@@ -136,14 +136,27 @@ bool IsWormMobile(Unit const* worm)
     return display == DISPLAY_ACIDMAW_MOBILE || display == DISPLAY_DREADSCALE_MOBILE;
 }
 
-Creature* GetAssignedWorm(PlayerbotAI* botAI)
+Creature* GetAssignedBeast(PlayerbotAI* botAI)
 {
     BeastsState const& state =
         botAI->GetAiObjectContext()->GetValue<BeastsState>("totc beasts state")->RefGet();
     Creature* dreadscale = GetLiveCreature(botAI, state.dreadscale);
     Creature* acidmaw = GetLiveCreature(botAI, state.acidmaw);
+    bool const mainTank = PlayerbotAI::IsMainTank(botAI->GetBot());
 
-    if (PlayerbotAI::IsMainTank(botAI->GetBot()))
+    // Heroic sends Icehowl in on a timer, worms dead or not. He hits far harder than a stationary worm
+    // spits, so the main tank takes him and the other tank keeps the worm that moves.
+    Creature* icehowl = GetLiveCreature(botAI, state.icehowl);
+    if (icehowl && (dreadscale || acidmaw) && !icehowl->HasUnitFlag(UNIT_FLAG_NON_ATTACKABLE))
+    {
+        if (mainTank)
+            return icehowl;
+
+        if (dreadscale && acidmaw)
+            return IsWormMobile(acidmaw) ? acidmaw : dreadscale;
+    }
+
+    if (mainTank)
         return dreadscale ? dreadscale : acidmaw;
 
     return acidmaw ? acidmaw : dreadscale;
@@ -153,14 +166,26 @@ Creature* GetPriorityWorm(PlayerbotAI* botAI)
 {
     BeastsState const& state =
         botAI->GetAiObjectContext()->GetValue<BeastsState>("totc beasts state")->RefGet();
-    for (ObjectGuid const guid : {state.acidmaw, state.dreadscale})
-    {
-        Creature* worm = GetLiveCreature(botAI, guid);
-        if (worm && !IsWormSubmerged(worm))
-            return worm;
-    }
+    Creature* acidmaw = GetLiveCreature(botAI, state.acidmaw);
+    if (acidmaw && IsWormSubmerged(acidmaw))
+        acidmaw = nullptr;
 
-    return nullptr;
+    Creature* dreadscale = GetLiveCreature(botAI, state.dreadscale);
+    if (dreadscale && IsWormSubmerged(dreadscale))
+        dreadscale = nullptr;
+
+    if (!acidmaw || !dreadscale)
+        return acidmaw ? acidmaw : dreadscale;
+
+    Player* bot = botAI->GetBot();
+    if (!bot->GetMap()->IsHeroic())
+        return acidmaw;
+
+    // The survivor enrages, which heroic tanks do not live through for long: both worms are brought down
+    // together. The bot stays on its worm until it falls a margin behind, so it does not swap every tick.
+    Creature* current = bot->GetTarget() == dreadscale->GetGUID() ? dreadscale : acidmaw;
+    Creature* other = current == acidmaw ? dreadscale : acidmaw;
+    return current->GetHealthPct() + WORM_BALANCE_MARGIN < other->GetHealthPct() ? other : current;
 }
 
 uint32 GetImpaleStacks(Unit const* unit)

@@ -369,6 +369,21 @@ ObjectGuid TotCSnoboldTargetValue::Calculate()
         }
     }
 
+    if (best)
+        return best->GetGUID();
+
+    // Snobolds still riding Gormok when he dies drop to the floor and fight on their own.
+    for (ObjectGuid const guid : AI_VALUE(GuidVector, "nearest npcs"))
+    {
+        Unit* unit = botAI->GetUnit(guid);
+        if (!unit || !unit->IsAlive() || unit->GetEntry() != NPC_SNOBOLD_VASSAL || unit->GetVehicle() ||
+            unit->HasUnitFlag(UNIT_FLAG_NON_ATTACKABLE))
+            continue;
+
+        if (!best || guid < best->GetGUID())
+            best = unit;
+    }
+
     return best ? best->GetGUID() : ObjectGuid::Empty;
 }
 
@@ -405,6 +420,10 @@ ObjectGuid TotCCleansePartnerValue::Calculate()
             if (!toxin)
                 continue;
             score = static_cast<float>(toxin->GetDuration());
+
+            // A tank cannot walk its worm over to be cleansed, and a paralysed tank dies in heroic.
+            if (PlayerbotAI::IsTank(member))
+                score = 0.0f;
         }
 
         if (!best || score < bestScore)

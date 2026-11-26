@@ -82,7 +82,7 @@ bool TotCBileMoveAwayAction::Execute(Event /*event*/)
 
 bool TotCWormTankAction::Execute(Event /*event*/)
 {
-    Creature* worm = GetAssignedWorm(botAI);
+    Creature* worm = GetAssignedBeast(botAI);
     if (!worm || IsWormSubmerged(worm))
         return false;
 
