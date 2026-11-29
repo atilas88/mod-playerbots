@@ -52,17 +52,23 @@ uint32 GetGearScoreThreshold(RaidAnnounce const& announce)
     return threshold;
 }
 
+// By talent spec, not by active strategies: an ungrouped healer runs damage strategies in place of its healing
+// ones, and only gets them back once it joins the group.
+bool IsTankSpec(Player* bot) { return PlayerbotAI::IsTank(bot, true); }
+
+bool IsHealSpec(Player* bot) { return PlayerbotAI::IsHeal(bot, true); }
+
 bool HasRole(Player* bot, RecruitRole role)
 {
     switch (role)
     {
         case RecruitRole::Tank:
-            return PlayerbotAI::IsTank(bot);
+            return IsTankSpec(bot);
         case RecruitRole::Heal:
-            return PlayerbotAI::IsHeal(bot);
+            return IsHealSpec(bot);
         case RecruitRole::Dps:
             // same split as the reply text: a bot is offered as dps only when it is neither of the other two
-            return !PlayerbotAI::IsTank(bot) && !PlayerbotAI::IsHeal(bot);
+            return !IsTankSpec(bot) && !IsHealSpec(bot);
     }
 
     return false;
@@ -98,12 +104,12 @@ std::string BuildReplyText(Player* bot, uint32 gearScore, bool classRequested)
 
     std::string name = classRequested ? "raid_recruit_reply_class_" : "raid_recruit_reply_";
     std::string fallback;
-    if (PlayerbotAI::IsTank(bot))
+    if (IsTankSpec(bot))
     {
         name += "tank";
         fallback = classRequested ? "%class tank here, %gs gs, inv" : "tank here, %gs gs, inv";
     }
-    else if (PlayerbotAI::IsHeal(bot))
+    else if (IsHealSpec(bot))
     {
         name += "heal";
         fallback = classRequested ? "%class healer here, %gs gs, inv" : "healer here, %gs gs, inv";
