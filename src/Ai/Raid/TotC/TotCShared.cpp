@@ -182,10 +182,14 @@ Creature* GetPriorityWorm(PlayerbotAI* botAI)
         return acidmaw;
 
     // The survivor enrages, which heroic tanks do not live through for long: both worms are brought down
-    // together. The bot stays on its worm until it falls a margin behind, so it does not swap every tick.
-    Creature* current = bot->GetTarget() == dreadscale->GetGUID() ? dreadscale : acidmaw;
-    Creature* other = current == acidmaw ? dreadscale : acidmaw;
-    return current->GetHealthPct() + WORM_BALANCE_MARGIN < other->GetHealthPct() ? other : current;
+    // together. Acidmaw still dies first, as only Dreadscale's Burning Bile removes her Paralytic Toxin, so
+    // Dreadscale is hit only while Acidmaw is a margin ahead. Half the margin is given back before the bot
+    // returns, so it does not swap every tick.
+    float const lead = dreadscale->GetHealthPct() - acidmaw->GetHealthPct();
+    if (bot->GetTarget() == dreadscale->GetGUID())
+        return lead > WORM_BALANCE_MARGIN / 2.0f ? dreadscale : acidmaw;
+
+    return lead > WORM_BALANCE_MARGIN ? dreadscale : acidmaw;
 }
 
 uint32 GetImpaleStacks(Unit const* unit)
