@@ -15,6 +15,7 @@
 #include "ChannelMgr.h"
 #include "ChatHelper.h"
 #include "GameTime.h"
+#include "Log.h"
 #include "Map.h"
 #include "ObjectAccessor.h"
 #include "Player.h"
@@ -130,6 +131,8 @@ void RaidRecruitMgr::OnChannelMessage(Player* player, std::string const& message
         return;
 
     uint32 const channelId = channel->GetChannelId();
+    LOG_DEBUG("playerbots", "RaidRecruit: {} wrote in '{}' (id {}), real player {}: {}", player->GetName(),
+              channel->GetName(), channelId, IsRealPlayer(player), message);
     if (channelId != ChatChannelId::GENERAL && channelId != ChatChannelId::LOOKING_FOR_GROUP)
         return;
 
@@ -139,7 +142,11 @@ void RaidRecruitMgr::OnChannelMessage(Player* player, std::string const& message
     time_t const now = GameTime::GetGameTime().count();
     auto const cooldown = _cooldownEnd.find(player->GetGUID());
     if (cooldown != _cooldownEnd.end() && cooldown->second > now)
+    {
+        LOG_DEBUG("playerbots", "RaidRecruit: {} is on cooldown for {} s, message ignored", player->GetName(),
+                  cooldown->second - now);
         return;
+    }
 
     std::optional<RaidAnnounce> announce = ParseRaidAnnounce(message);
     if (!announce)
@@ -147,6 +154,9 @@ void RaidRecruitMgr::OnChannelMessage(Player* player, std::string const& message
 
     if (urand(1, PERCENT_ROLL_MAX) > sPlayerbotAIConfig.RaidRecruitReplyChance)
         return;
+
+    LOG_DEBUG("playerbots", "RaidRecruit: {} recruits for '{}', {} slot(s), GearScore asked {}", player->GetName(),
+              announce->instance, announce->slots.size(), announce->minGearScore);
 
     _cooldownEnd[player->GetGUID()] = now + sPlayerbotAIConfig.RaidRecruitReplyPlayerCooldown;
     _requests.push_back({player->GetGUID(), std::move(*announce), channel->GetName()});
@@ -220,37 +230,57 @@ void RaidRecruitMgr::SelectCandidates(Request const& request, uint64 nowMs)
     // one reservoir sample of up to maxReplies bots per slot, filled in a single pass over the bots
     std::vector<std::vector<Candidate>> reservoirs(announce.slots.size());
     std::vector<uint32> matches(announce.slots.size(), 0);
+    uint32 bots = 0, unavailable = 0, wrongLevel = 0, noSlot = 0, notRandom = 0, lowGear = 0, noInvite = 0;
 
     for (auto itr = sRandomPlayerbotMgr.GetPlayerBotsBegin(); itr != sRandomPlayerbotMgr.GetPlayerBotsEnd(); ++itr)
     {
         Player* bot = itr->second;
+        ++bots;
         if (!bot || !IsAvailable(bot, player))
+        {
+            ++unavailable;
             continue;
+        }
 
         int32 const botLevel = static_cast<int32>(bot->GetLevel());
         bool const levelFits = raidNamed ? botLevel >= RAID_BOT_LEVEL
                                          : std::abs(botLevel - playerLevel) <= MAX_LEVEL_DIFFERENCE_WITHOUT_RAID;
         if (!levelFits)
+        {
+            ++wrongLevel;
             continue;
+        }
 
         size_t const slotIndex = FindSlot(bot, announce.slots);
         if (slotIndex == announce.slots.size())
+        {
+            ++noSlot;
             continue;
+        }
 
         PlayerbotAI* botAI = GET_PLAYERBOT_AI(bot);
         if (!botAI || IsRealPlayer(botAI->GetMaster()) || !sRandomPlayerbotMgr.IsRandomBot(bot))
+        {
+            ++notRandom;
             continue;
+        }
 
         if (HasPendingReply(bot->GetGUID()))
             continue;
 
         uint32 const gearScore = AddonGearScore::Calculate(bot);
         if (gearScore < threshold)
+        {
+            ++lowGear;
             continue;
+        }
 
         // only offer bots that will accept the invite the player sends next
         if (!botAI->GetSecurity()->CheckLevelFor(PLAYERBOT_SECURITY_INVITE, true, player))
+        {
+            ++noInvite;
             continue;
+        }
 
         std::vector<Candidate>& reservoir = reservoirs[slotIndex];
         uint32 const seen = ++matches[slotIndex];
@@ -268,6 +298,15 @@ void RaidRecruitMgr::SelectCandidates(Request const& request, uint64 nowMs)
     // not always the maximum, but one bot per slot while the quota lasts
     uint32 const slotCount = static_cast<uint32>(announce.slots.size());
     uint32 remaining = urand(std::min(slotCount, maxReplies), maxReplies);
+    LOG_DEBUG("playerbots",
+              "RaidRecruit: {} bots scanned for {}, GearScore needed {}: {} unavailable, {} wrong level, {} no slot, "
+              "{} not a free random bot, {} low gear, {} would refuse the invite; {} replies wanted",
+              bots, player->GetName(), threshold, unavailable, wrongLevel, noSlot, notRandom, lowGear, noInvite,
+              remaining);
+    for (size_t slotIndex = 0; slotIndex < reservoirs.size(); ++slotIndex)
+        LOG_DEBUG("playerbots", "RaidRecruit: slot {} (class {}) matched {} bot(s)", slotIndex,
+                  announce.slots[slotIndex].classId, matches[slotIndex]);
+
     for (uint32 round = 0; remaining && round < maxReplies; ++round)
     {
         for (size_t slotIndex = 0; remaining && slotIndex < reservoirs.size(); ++slotIndex)
@@ -295,13 +334,18 @@ void RaidRecruitMgr::SendReply(Reply const& reply) const
     Player* bot = ObjectAccessor::FindPlayer(reply.botGuid);
     Player* player = ObjectAccessor::FindPlayer(reply.playerGuid);
     if (!bot || !player || !IsAvailable(bot, player))
+    {
+        LOG_DEBUG("playerbots", "RaidRecruit: reply from {} dropped, bot or player no longer available",
+                  reply.botGuid.ToString());
         return;
+    }
 
     PlayerbotAI* botAI = GET_PLAYERBOT_AI(bot);
     if (!botAI)
         return;
 
     std::string const text = BuildReplyText(bot, reply.gearScore, reply.classRequested);
+    LOG_DEBUG("playerbots", "RaidRecruit: {} replies to {}: {}", bot->GetName(), player->GetName(), text);
 
     // General is per zone: a bot elsewhere is not on the player's channel and whispers instead.
     // Channel membership is not public, so the zone stands in for it.
