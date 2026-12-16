@@ -5,14 +5,19 @@
  */
 
 #include "AiObjectContext.h"
+#include "Aq40ValueContext.h"
+#include "BTValueContext.h"
 #include "GDValueContext.h"
 #include "GruulValueContext.h"
 #include "HoRValueContext.h"
 #include "HyjalValueContext.h"
+#include "KaraValueContext.h"
 #include "MagValueContext.h"
+#include "MaraValueContext.h"
 #include "MechValueContext.h"
 #include "MgTValueContext.h"
 #include "SSCValueContext.h"
+#include "SWPValueContext.h"
 #include "TKValueContext.h"
 #include "TotCValueContext.h"
 #include "UBValueContext.h"
@@ -23,13 +28,18 @@ void AiObjectContext::BuildSharedValueContexts(
     SharedNamedObjectContextList<UntypedValue>& valueContexts)
 {
     valueContexts.Add(new ValueContext());
+    valueContexts.Add(new RaidAq40ValueContext());
+    valueContexts.Add(new RaidBlackTempleValueContext());
     valueContexts.Add(new RaidGruulsLairValueContext());
     valueContexts.Add(new RaidHyjalValueContext());
+    valueContexts.Add(new RaidKarazhanValueContext());
     valueContexts.Add(new RaidMagtheridonValueContext());
     valueContexts.Add(new RaidSscValueContext());
+    valueContexts.Add(new RaidSwpValueContext());
     valueContexts.Add(new RaidTempestKeepValueContext());
     valueContexts.Add(new RaidTotCValueContext());
     valueContexts.Add(new RaidZulAmanValueContext());
+    valueContexts.Add(new VanillaDungeonMaraudonValueContext());
     valueContexts.Add(new TbcDungeonMechValueContext());
     valueContexts.Add(new TbcDungeonMgTValueContext());
     valueContexts.Add(new TbcDungeonUnderbogValueContext());
