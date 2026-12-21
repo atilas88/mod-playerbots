@@ -102,6 +102,8 @@ namespace IcecrownHelpers
         std::map<ObjectGuid, ObjectGuid> sgTombAssignments;
         std::set<ObjectGuid> sgFreedFallback;
         std::map<ObjectGuid, LastLosMove> sgLastLosMove;
+        std::set<ObjectGuid> sgBombsSeen;
+        std::map<ObjectGuid, uint32> sgTombFirstSeenMs;
 
         std::map<ObjectGuid, int> bqlBotCurrentCurve;
         bool bqlGroundPhaseEstablished = false;

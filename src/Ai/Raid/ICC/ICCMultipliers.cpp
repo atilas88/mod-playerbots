@@ -884,15 +884,17 @@ float IccSindragosaMultiplier::GetValue(Action* action)
             return 0.0f;
     }
 
-    // Pin healers at the LOS2 hide spot while the hide is in effect (last
+    // Pin healers at the tomb hide spot while the hide is in effect (last
     // phase, tomb up, no beacon). A beacon releases the pin so healers can
     // reposition with the raid.
     if (PlayerbotAI::IsHeal(bot) && dynamic_cast<MovementAction*>(action) && !anyoneHasFrostBeacon &&
-        boss->HealthBelowPct(35) &&
-        bot->GetExactDist2d(ICC_SINDRAGOSA_LOS2_POSITION.GetPositionX(),
-                            ICC_SINDRAGOSA_LOS2_POSITION.GetPositionY()) <= 2.0f &&
-        !IccGetCreaturesByEntries(bot, {NPC_TOMB1, NPC_TOMB2, NPC_TOMB3, NPC_TOMB4}, 150.0f).empty())
-        return 0.0f;
+        boss->HealthBelowPct(35))
+    {
+        Creature* const newestTomb = IccSindragosaPickTombByAge(
+            IccGetCreaturesByEntries(bot, {NPC_TOMB1, NPC_TOMB2, NPC_TOMB3, NPC_TOMB4}, 150.0f), false);
+        if (newestTomb && bot->GetExactDist2d(IccSindragosaHideSpot(boss, newestTomb)) <= 2.0f)
+            return 0.0f;
+    }
 
     // Last phase with a beacon out: only ranged DPS burn the tomb. Melee and
     // healers reposition (via FrostBeaconAction) instead of chasing the skull.

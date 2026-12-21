@@ -757,6 +757,7 @@ private:
     std::vector<Unit*> SelectTombs(std::vector<Unit*> const& tombs, int groupIndex, int groupCount) const;
     Unit* ResolveStickyTomb(std::vector<Unit*> const& myTombs);
     bool HandleRtiMarking(Group* group, int groupIndex, std::vector<Unit*> const& myTombs, Unit* losTomb);
+    bool BurnTombsAfterLastBomb(Group* group, std::vector<Unit*> const& tombs);
 };
 
 //LK

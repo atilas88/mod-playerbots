@@ -17,6 +17,82 @@
 
 namespace
 {
+constexpr float SG_AIR_TOMB_STOP_HP_PCT_10 = 50.0f;
+constexpr float SG_AIR_TOMB_STOP_HP_PCT_25 = 40.0f;
+constexpr size_t SG_BOMBS_PER_AIR_PHASE = 4;
+// The next beacon comes 10 seconds after a tomb at the earliest; Asphyxiation starts at 22 seconds.
+constexpr uint32 SG_LAST_PHASE_TOMB_KILL_AGE_MS = 12000;
+constexpr float SG_LAST_PHASE_TOMB_PREBURN_HP_PCT = 50.0f;
+constexpr float SG_HIDE_SPOT_TOLERANCE = 2.0f;
+
+// Puts an icon on each live tomb and returns the rti of the tomb that this bot must kill.
+std::string SgMarkTombsAndPickRti(Player* bot, PlayerbotAI* botAI, Group* group, std::vector<Unit*> const& tombs)
+{
+    std::array<Unit*, 3> iconTomb = {nullptr, nullptr, nullptr};
+    for (size_t i = 0; i < 3; ++i)
+    {
+        Unit* current = botAI->GetUnit(group->GetTargetIcon(ICC_BUCKET_MARKERS[i].icon));
+        if (current && current->IsAlive() && std::find(tombs.begin(), tombs.end(), current) != tombs.end())
+            iconTomb[i] = current;
+    }
+
+    for (Unit* tomb : tombs)
+    {
+        if (std::find(iconTomb.begin(), iconTomb.end(), tomb) != iconTomb.end())
+            continue;
+        for (size_t i = 0; i < 3; ++i)
+        {
+            if (!iconTomb[i])
+            {
+                iconTomb[i] = tomb;
+                IccEnsureIconOn(bot, botAI, ICC_BUCKET_MARKERS[i].icon, tomb);
+                break;
+            }
+        }
+    }
+
+    for (size_t i = 0; i < 3; ++i)
+    {
+        int8 const icon = ICC_BUCKET_MARKERS[i].icon;
+        if (!iconTomb[i] && !group->GetTargetIcon(icon).IsEmpty())
+            group->SetTargetIcon(icon, bot->GetGUID(), ObjectGuid::Empty);
+    }
+
+    // The air phase cover tomb has priority, then the nearest tomb.
+    auto const& coverTombs = IcecrownHelpers::IccState(bot->GetInstanceId()).sgTombAssignments;
+    auto const cover = coverTombs.find(bot->GetGUID());
+    size_t nearest = iconTomb.size();
+    float nearestDist = std::numeric_limits<float>::max();
+    for (size_t i = 0; i < iconTomb.size(); ++i)
+    {
+        if (!iconTomb[i])
+            continue;
+        if (cover != coverTombs.end() && iconTomb[i]->GetGUID() == cover->second)
+            return ICC_BUCKET_MARKERS[i].rti;
+        float const dist = bot->GetExactDist2d(iconTomb[i]);
+        if (dist < nearestDist)
+        {
+            nearestDist = dist;
+            nearest = i;
+        }
+    }
+
+    return nearest < iconTomb.size() ? ICC_BUCKET_MARKERS[nearest].rti : "skull";
+}
+
+void SgRestorePassivePets(Player* bot)
+{
+    for (Unit* controlled : bot->m_Controlled)
+    {
+        Creature* const pet = controlled ? controlled->ToCreature() : nullptr;
+        if (!pet || !pet->IsAlive() || pet->GetReactState() != REACT_PASSIVE)
+            continue;
+        pet->SetReactState(REACT_DEFENSIVE);
+        if (CharmInfo* charmInfo = pet->GetCharmInfo())
+            charmInfo->SetPlayerReactState(REACT_DEFENSIVE);
+    }
+}
+
 bool SgMajorityLostMysticBuffet(Player* bot, PlayerbotAI* botAI)
 {
     Group* group = bot->GetGroup();
@@ -192,7 +268,7 @@ bool IccSindragosaGroupPositionAction::HandleNonTankPositioning()
     if (!group)
         return false;
 
-    // Last phase is owned by IccSindragosaMysticBuffetAction (LOS2 hide,
+    // Last phase is owned by IccSindragosaMysticBuffetAction (tomb hide,
     // single skull). Multiplier branches evaluated earlier (heroic Unchained
     // Magic) can leak this action through in P3, so hard-stop it here.
     Unit* const p3Boss = AI_VALUE2(Unit*, "find target", "sindragosa");
@@ -281,62 +357,9 @@ bool IccSindragosaGroupPositionAction::HandleNonTankPositioning()
         }
         else
         {
-            // Keep icons already sitting on live tombs (air phase marks carry
-            // over), fill free icons with unmarked tombs, drop dead icons.
-            std::array<Unit*, 3> iconTomb = {nullptr, nullptr, nullptr};
-            for (size_t i = 0; i < 3; ++i)
-            {
-                Unit* current = botAI->GetUnit(group->GetTargetIcon(ICC_BUCKET_MARKERS[i].icon));
-                if (current && current->IsAlive() && std::find(tombs.begin(), tombs.end(), current) != tombs.end())
-                    iconTomb[i] = current;
-            }
-
-            for (Unit* tomb : tombs)
-            {
-                if (std::find(iconTomb.begin(), iconTomb.end(), tomb) != iconTomb.end())
-                    continue;
-                for (size_t i = 0; i < 3; ++i)
-                {
-                    if (!iconTomb[i])
-                    {
-                        iconTomb[i] = tomb;
-                        IccEnsureIconOn(bot, botAI, ICC_BUCKET_MARKERS[i].icon, tomb);
-                        break;
-                    }
-                }
-            }
-
-            for (size_t i = 0; i < 3; ++i)
-            {
-                int8 const icon = ICC_BUCKET_MARKERS[i].icon;
-                if (!iconTomb[i] && !group->GetTargetIcon(icon).IsEmpty())
-                    group->SetTargetIcon(icon, bot->GetGUID(), ObjectGuid::Empty);
-            }
-
-            // Each DPS keeps its air phase group mark while that tomb lives,
-            // then falls to the first live mark (skull first).
-            std::string rtiValue = "skull";
-            if (!PlayerbotAI::IsHeal(bot))
-            {
-                auto const& assignments = IcecrownHelpers::IccState(bot->GetInstanceId()).sgGroupAssignments;
-                auto const it = assignments.find(bot->GetGUID());
-                size_t const preferred =
-                    (it != assignments.end() && it->second >= 0 && it->second < 3) ? static_cast<size_t>(it->second) : 0;
-
-                if (iconTomb[preferred])
-                    rtiValue = ICC_BUCKET_MARKERS[preferred].rti;
-                else
-                {
-                    for (size_t i = 0; i < 3; ++i)
-                    {
-                        if (iconTomb[i])
-                        {
-                            rtiValue = ICC_BUCKET_MARKERS[i].rti;
-                            break;
-                        }
-                    }
-                }
-            }
+            // Healers keep the default mark; they only help to place the icons.
+            std::string const tombRti = SgMarkTombsAndPickRti(bot, botAI, group, tombs);
+            std::string const rtiValue = PlayerbotAI::IsHeal(bot) ? "skull" : tombRti;
 
             context->GetValue<std::string>("rti")->Set(rtiValue);
         }
@@ -352,6 +375,10 @@ bool IccSindragosaGroupPositionAction::HandleNonTankPositioning()
 
         return false;
     }
+
+    // The tombs are out of melee range from the melee position.
+    if (!gridTombs.empty() && !PlayerbotAI::IsHeal(bot))
+        return false;
 
     static constexpr float MELEE_TOLERANCE = 10.0f;
     static constexpr float MELEE_MAX_STEP = 5.0f;
@@ -576,10 +603,12 @@ bool IccSindragosaHotAction::Execute(Event /*event*/)
     for (auto const& memberGuid : members)
     {
         Unit* member = botAI->GetUnit(memberGuid);
-        if (!member || !member->IsAlive() || !member->HasAura(SPELL_FROST_BEACON))
+        if (!member || !member->IsAlive())
             continue;
 
-        if (member->HasAura(SPELL_ICE_TOMB))
+        // An entombed player cannot be a target until Asphyxiation starts.
+        if (!member->HasAura(SPELL_ASPHYXIATION) &&
+            (!member->HasAura(SPELL_FROST_BEACON) || member->HasAura(SPELL_ICE_TOMB)))
             continue;
 
         uint32 spellId = 0;
@@ -899,12 +928,13 @@ bool IccSindragosaMysticBuffetAction::Execute(Event /*event*/)
     // No tomb: single skull on the boss.
     if (tombs.empty())
     {
+        IcecrownHelpers::IccState(bot->GetInstanceId()).sgTombFirstSeenMs.clear();
         if (boss->IsAlive())
             IccEnsureIconOn(bot, botAI, SKULL_ICON, boss);
 
         // Between tombs, keep non-tanks out at their DPS spot instead of
-        // clustering at LOS2 (~6y from the tomb drop) where the next beacon
-        // would catch them. Only move to LOS2 once the tomb has actually
+        // clustering at the tomb drop where the next beacon would catch
+        // them. Only move behind the tomb once the tomb has actually
         // formed (the branches below). During a beacon FrostBeaconAction
         // owns positioning, so leave that to it.
         if (!PlayerbotAI::IsHeal(bot) && !IccAnyGroupMemberHasAura(bot, SPELL_FROST_BEACON))
@@ -919,74 +949,56 @@ bool IccSindragosaMysticBuffetAction::Execute(Event /*event*/)
         return false;
     }
 
-    // Beacon out: FrostBeaconAction owns positioning (bots spread to their
-    // spots). Keep the tomb marked when the raid is clear so ranged DPS burn
-    // it from range; the multiplier stops melee and healers from chasing it.
-    // No LOS2 move here — it would fight the beacon repositioning.
+    Creature* const oldestTomb = IccSindragosaPickTombByAge(tombs, true);
+    Creature* const newestTomb = IccSindragosaPickTombByAge(tombs, false);
+    bool const isDps = !PlayerbotAI::IsHeal(bot);
+
+    // Beacon out: FrostBeaconAction owns positioning and the raid is out of
+    // cover. The old tomb cannot wait for the next hide, so ranged DPS burn it;
+    // the multiplier keeps melee and healers away from the beacon spot.
     if (IccAnyGroupMemberHasAura(bot, SPELL_FROST_BEACON))
     {
-        if (!PlayerbotAI::IsHeal(bot))
+        if (isDps)
         {
-            if (SgMajorityLostMysticBuffet(bot, botAI))
-            {
-                context->GetValue<std::string>("rti")->Set("skull");
-                IccEnsureIconOn(bot, botAI, SKULL_ICON, tombs.front());
-            }
-            else
-            {
-                ObjectGuid const currentIcon = group->GetTargetIcon(SKULL_ICON);
-                if (!currentIcon.IsEmpty())
-                    group->SetTargetIcon(SKULL_ICON, bot->GetGUID(), ObjectGuid::Empty);
-            }
+            context->GetValue<std::string>("rti")->Set("skull");
+            IccEnsureIconOn(bot, botAI, SKULL_ICON, oldestTomb);
         }
         return false;
     }
 
-    bool const atLOS2 = bot->GetExactDist2d(ICC_SINDRAGOSA_LOS2_POSITION.GetPositionX(),
-                                            ICC_SINDRAGOSA_LOS2_POSITION.GetPositionY()) <= 2.0f;
+    bool const forceKill = IccSindragosaTombAgeMs(oldestTomb) >= SG_LAST_PHASE_TOMB_KILL_AGE_MS;
+    bool const burn = forceKill || SgMajorityLostMysticBuffet(bot, botAI);
 
-    if (!atLOS2)
+    // Hide behind the newest tomb. DPS leave the cover to kill an old tomb,
+    // and melee leave it for each kill because the tomb is out of their range.
+    bool const mayLeaveCover = isDps && (forceKill || (burn && !PlayerbotAI::IsRanged(bot)));
+    Position const hideSpot = IccSindragosaHideSpot(boss, newestTomb);
+    if (!mayLeaveCover && bot->GetExactDist2d(hideSpot) > SG_HIDE_SPOT_TOLERANCE)
     {
         botAI->Reset();
-        return MoveTo(bot->GetMapId(), ICC_SINDRAGOSA_LOS2_POSITION.GetPositionX(),
-                      ICC_SINDRAGOSA_LOS2_POSITION.GetPositionY(), ICC_SINDRAGOSA_LOS2_POSITION.GetPositionZ(),
+        return MoveTo(bot->GetMapId(), hideSpot.GetPositionX(), hideSpot.GetPositionY(), hideSpot.GetPositionZ(),
                       false, false, false, true, MovementPriority::MOVEMENT_FORCED);
     }
 
     // In place: healers are free to heal, only their movement is blocked
     // by the multiplier.
-    if (PlayerbotAI::IsHeal(bot))
+    if (!isDps)
         return false;
 
-    // Waiting for the raid to shed Mystic Buffet. Bots are already parked at
-    // LOS2, so pre-burn a single tomb down to 50% to make the eventual kill
-    // fast; below 50% park it there (unmark + strip its auras so lingering
-    // DoTs don't push it under) and wait for the debuff to clear, exactly as
-    // the air-phase frost bomb holds a tomb at its stop HP. No extra LOS move.
-    if (!SgMajorityLostMysticBuffet(bot, botAI))
+    // Before the kill, burn the oldest tomb down to the pre-burn threshold only.
+    if (burn || oldestTomb->GetHealthPct() > SG_LAST_PHASE_TOMB_PREBURN_HP_PCT)
     {
-        Creature* const tomb = tombs.front();
-
-        if (tombs.size() == 1 && tomb->GetHealthPct() > 50.0f)
-        {
-            context->GetValue<std::string>("rti")->Set("skull");
-            IccEnsureIconOn(bot, botAI, SKULL_ICON, tomb);
-            return false;
-        }
-
-        ObjectGuid const currentIcon = group->GetTargetIcon(SKULL_ICON);
-        if (!currentIcon.IsEmpty())
-            group->SetTargetIcon(SKULL_ICON, bot->GetGUID(), ObjectGuid::Empty);
-        if (tombs.size() == 1)
-            tomb->RemoveAllAuras();
-        bot->AttackStop();
-        return true;
+        context->GetValue<std::string>("rti")->Set("skull");
+        IccEnsureIconOn(bot, botAI, SKULL_ICON, oldestTomb);
+        return false;
     }
 
-    // Majority clear: single skull on the lowest-GUID tomb, burn it down.
-    context->GetValue<std::string>("rti")->Set("skull");
-    IccEnsureIconOn(bot, botAI, SKULL_ICON, tombs.front());
-    return false;
+    // Park the tomb: remove the mark and the DoTs, then wait for the raid to shed Mystic Buffet.
+    if (!group->GetTargetIcon(SKULL_ICON).IsEmpty())
+        group->SetTargetIcon(SKULL_ICON, bot->GetGUID(), ObjectGuid::Empty);
+    oldestTomb->RemoveAllAuras();
+    bot->AttackStop();
+    return true;
 }
 
 bool IccSindragosaFrostBombAction::Execute(Event /*event*/)
@@ -1008,7 +1020,18 @@ bool IccSindragosaFrostBombAction::Execute(Event /*event*/)
     }
 
     FrostBombContext ctx;
-    if (!CollectContext(ctx))
+    bool const hasCoverAndBomb = CollectContext(ctx);
+
+    if (ctx.tombs.empty())
+        sgState.sgBombsSeen.clear();
+    if (ctx.marker)
+        sgState.sgBombsSeen.insert(ctx.marker->GetGUID());
+
+    // After the last bomb the tombs are not cover; kill them before Asphyxiation kills the players.
+    if (!ctx.marker && !ctx.tombs.empty() && sgState.sgBombsSeen.size() >= SG_BOMBS_PER_AIR_PHASE)
+        return BurnTombsAfterLastBomb(group, ctx.tombs);
+
+    if (!hasCoverAndBomb)
     {
         bot->AttackStop();
         return true;
@@ -1041,7 +1064,7 @@ bool IccSindragosaFrostBombAction::Execute(Event /*event*/)
         static constexpr float STRIP_HP_PCT = 30.0f;
         bool const is10Man =
             (diff == RAID_DIFFICULTY_10MAN_NORMAL || diff == RAID_DIFFICULTY_10MAN_HEROIC);
-        float const tombStopHpPct = is10Man ? 60.0f : 40.0f;
+        float const tombStopHpPct = is10Man ? SG_AIR_TOMB_STOP_HP_PCT_10 : SG_AIR_TOMB_STOP_HP_PCT_25;
 
         auto isMarked = [&](Unit* tomb) -> bool
         {
@@ -1286,50 +1309,60 @@ bool IccSindragosaFrostBombAction::CollectContext(FrostBombContext& ctx) const
     return ctx.marker && !ctx.tombs.empty();
 }
 
+bool IccSindragosaFrostBombAction::BurnTombsAfterLastBomb(Group* group, std::vector<Unit*> const& tombs)
+{
+    SgRestorePassivePets(bot);
+
+    if (PlayerbotAI::IsTank(bot) || PlayerbotAI::IsHeal(bot))
+        return false;
+
+    context->GetValue<std::string>("rti")->Set(SgMarkTombsAndPickRti(bot, botAI, group, tombs));
+    return false;
+}
+
 int IccSindragosaFrostBombAction::ResolveGroupIndex(Group* group) const
 {
-    // Collect bot-only GUIDs from the current group snapshot.
-    // Real players are excluded so they are never assigned a group index and
-    // never become the designated marker; only bots manage icons.
-    uint32 const instanceId = bot->GetInstanceId();
-    auto& s_groupAssignments = IcecrownHelpers::IccState(instanceId).sgGroupAssignments;
-    std::vector<ObjectGuid> currentGuids;
+    // Real players get no group index and never become the marker; only bots manage icons.
+    auto& groupAssignments = IcecrownHelpers::IccState(bot->GetInstanceId()).sgGroupAssignments;
+    std::vector<std::pair<ObjectGuid, bool>> members;
     for (GroupReference* itr = group->GetFirstMember(); itr != nullptr; itr = itr->next())
     {
         Player* member = itr->GetSource();
         if (!member || !sPlayerbotsMgr.GetPlayerbotAI(member))
             continue;
-        currentGuids.push_back(member->GetGUID());
+        bool const isDps = !PlayerbotAI::IsTank(member) && !PlayerbotAI::IsHeal(member);
+        members.emplace_back(member->GetGUID(), isDps);
     }
-    std::sort(currentGuids.begin(), currentGuids.end());
+    std::sort(members.begin(), members.end());
 
     Difficulty const diff = bot->GetRaidDifficulty();
     int const groupCount = (diff == RAID_DIFFICULTY_25MAN_NORMAL || diff == RAID_DIFFICULTY_25MAN_HEROIC) ? 3 : 2;
 
-    // Assign any GUIDs not yet seen, preserving all existing assignments.
-    // Never clear s_groupAssignments — this ensures bots that temporarily
-    // drop from the group (die, get entombed) keep their original group index
-    // and don't trigger a full reshuffle that migrates other bots.
-    for (ObjectGuid const& guid : currentGuids)
+    // Existing assignments never change, so a dead or entombed bot does not reshuffle the others.
+    // A new bot joins the group with the fewest bots of its own role, so each tomb gets its share of DPS.
+    for (auto const& [guid, isDps] : members)
     {
-        if (s_groupAssignments.find(guid) == s_groupAssignments.end())
+        if (groupAssignments.find(guid) != groupAssignments.end())
+            continue;
+
+        std::array<int, 3> counts = {};
+        for (auto const& [otherGuid, otherIsDps] : members)
         {
-            std::array<int, 3> counts = {};
-            for (auto const& assign : s_groupAssignments)
-                if (assign.second < groupCount)
-                    ++counts[assign.second];
-
-            int minGroup = 0;
-            for (int g = 1; g < groupCount; ++g)
-                if (counts[g] < counts[minGroup])
-                    minGroup = g;
-
-            s_groupAssignments[guid] = minGroup;
+            auto const assigned = groupAssignments.find(otherGuid);
+            if (otherIsDps == isDps && assigned != groupAssignments.end() && assigned->second < groupCount)
+                ++counts[assigned->second];
         }
+
+        int minGroup = 0;
+        for (int g = 1; g < groupCount; ++g)
+            if (counts[g] < counts[minGroup])
+                minGroup = g;
+
+        groupAssignments[guid] = minGroup;
     }
 
-    auto it = s_groupAssignments.find(bot->GetGUID());
-    return it != s_groupAssignments.end() ? it->second : -1;
+    auto const it = groupAssignments.find(bot->GetGUID());
+    return it != groupAssignments.end() ? it->second : -1;
 }
 
 void IccSindragosaFrostBombAction::PinGroupToCurrentZone()
@@ -1504,8 +1537,8 @@ bool IccSindragosaFrostBombAction::HandleRtiMarking(Group* group, int groupIndex
     constexpr uint8 SKULL_ICON = RtiTargetValue::skullIndex;
     constexpr uint8 CROSS_ICON = RtiTargetValue::crossIndex;
     constexpr uint8 STAR_ICON = RtiTargetValue::starIndex;
-    constexpr float TOMB_STOP_HP_PCT = 40.0f;
-    constexpr float TOMB_STOP_HP_PCT_10_MAN = 60.0f;
+    constexpr float TOMB_STOP_HP_PCT = SG_AIR_TOMB_STOP_HP_PCT_25;
+    constexpr float TOMB_STOP_HP_PCT_10_MAN = SG_AIR_TOMB_STOP_HP_PCT_10;
 
     Difficulty const diff = bot->GetRaidDifficulty();
     bool const is10Man = (diff == RAID_DIFFICULTY_10MAN_NORMAL || diff == RAID_DIFFICULTY_10MAN_HEROIC);

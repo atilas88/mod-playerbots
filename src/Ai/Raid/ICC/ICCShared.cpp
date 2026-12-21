@@ -184,6 +184,40 @@ bool IccBossCastingBlisteringCold(Unit* boss)
                     boss->FindCurrentSpellBySpellId(SPELL_BLISTERING_COLD4));
 }
 
+// The age counts from the first tick in which a bot sees the tomb.
+uint32 IccSindragosaTombAgeMs(Unit const* tomb)
+{
+    auto& firstSeen = IcecrownHelpers::IccState(tomb->GetInstanceId()).sgTombFirstSeenMs;
+    uint32 const now = getMSTime();
+    return getMSTimeDiff(firstSeen.try_emplace(tomb->GetGUID(), now).first->second, now);
+}
+
+Creature* IccSindragosaPickTombByAge(std::vector<Creature*> const& tombs, bool oldest)
+{
+    Creature* picked = nullptr;
+    uint32 pickedAge = 0;
+    for (Creature* tomb : tombs)
+    {
+        uint32 const age = IccSindragosaTombAgeMs(tomb);
+        if (!picked || (oldest ? age > pickedAge : age < pickedAge))
+        {
+            picked = tomb;
+            pickedAge = age;
+        }
+    }
+
+    return picked;
+}
+
+// The spot is behind the tomb, on the line from the boss through the tomb.
+Position IccSindragosaHideSpot(Unit const* boss, Unit const* tomb)
+{
+    static constexpr float HIDE_DISTANCE = 6.5f;
+    float const angle = boss->GetAngle(tomb);
+    return Position(tomb->GetPositionX() + std::cos(angle) * HIDE_DISTANCE,
+                    tomb->GetPositionY() + std::sin(angle) * HIDE_DISTANCE, tomb->GetPositionZ());
+}
+
 bool IccBossCastingRemorselessWinter(Unit* boss)
 {
     if (!boss || !boss->HasUnitState(UNIT_STATE_CASTING))

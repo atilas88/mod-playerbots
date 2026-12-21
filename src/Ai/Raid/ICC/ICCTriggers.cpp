@@ -895,7 +895,7 @@ bool IccSindragosaHotTrigger::IsActive()
     if (!boss)
         return false;
 
-    return IccAnyGroupMemberHasAura(bot, SPELL_FROST_BEACON);
+    return IccAnyGroupMemberHasAura(bot, SPELL_FROST_BEACON) || IccAnyGroupMemberHasAura(bot, SPELL_ASPHYXIATION);
 }
 
 bool IccSindragosaBlisteringColdTrigger::IsActive()
