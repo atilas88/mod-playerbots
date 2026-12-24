@@ -5,12 +5,8 @@
 
 #include "GankerScheduler.h"
 
-#include <algorithm>
-#include <cmath>
-#include <random>
-#include <sstream>
-
 #include "DBCStores.h"
+#include "GameTime.h"
 #include "Group.h"
 #include "GroupMgr.h"
 #include "Map.h"
@@ -20,12 +16,17 @@
 #include "Playerbots.h"
 #include "RandomPlayerbotMgr.h"
 
+#include <algorithm>
+#include <cmath>
+#include <random>
+#include <sstream>
+
 void GankerScheduler::Tick()
 {
     if (!sPlayerbotAIConfig.Enabled || !sPlayerbotAIConfig.GankerEnabled)
         return;
 
-    time_t now = time(nullptr);
+    time_t now = GameTime::GetGameTime().count();
     if (lastTickAt && (uint32)(now - lastTickAt) < sPlayerbotAIConfig.GankerSchedulerIntervalSeconds)
         return;
     lastTickAt = now;
@@ -520,7 +521,7 @@ void GankerScheduler::OnGankerReleased(ObjectGuid bot, bool retreat)
     if (retreat && it != ganker2victim.end())
     {
         ObjectGuid vguid = it->second;
-        time_t now = time(nullptr);
+        time_t now = GameTime::GetGameTime().count();
         float mult = sPlayerbotAIConfig.GankerRetreatCooldownMultiplier;
         if (mult < 1.0f)
             mult = 1.0f;
@@ -585,7 +586,7 @@ std::vector<std::string> GankerScheduler::GetStatusReport() const
         << " trackedVictims=" << nextEligibleAt.size();
     lines.push_back(oss.str());
 
-    time_t now = time(nullptr);
+    time_t now = GameTime::GetGameTime().count();
 
     // Group ganker bots by victim so pairs render as "bot1+bot2 -> victim".
     std::unordered_map<ObjectGuid, std::vector<ObjectGuid>> victim2bots;

@@ -5,11 +5,16 @@
 
 #include "GankerTriggers.h"
 
-#include <ctime>
-
+#include "GameTime.h"
 #include "Map.h"
 #include "Player.h"
 #include "Playerbots.h"
+
+namespace
+{
+// Game time in seconds. The ganker timer values hold times on this clock.
+uint32 NowSeconds() { return static_cast<uint32>(GameTime::GetGameTime().count()); }
+}  // namespace
 
 bool GankerTargetLostTrigger::IsActive()
 {
@@ -18,7 +23,7 @@ bool GankerTargetLostTrigger::IsActive()
         return false;
 
     uint32 campUntil = AI_VALUE(uint32, "ganker camp until");
-    if (campUntil && (uint32)time(nullptr) <= campUntil)
+    if (campUntil && NowSeconds() <= campUntil)
         return false;
 
     Unit* target = AI_VALUE(Unit*, "ganker target unit");
@@ -88,7 +93,7 @@ bool GankerCampExpiredTrigger::IsActive()
     if (!until)
         return false;
 
-    return (uint32)time(nullptr) > until;
+    return NowSeconds() > until;
 }
 
 bool GankerSelfDeadTrigger::IsActive()
@@ -122,7 +127,7 @@ bool GankerReviveReadyTrigger::IsActive()
     if (!reviveAt)
         return false;
 
-    return (uint32)time(nullptr) >= reviveAt;
+    return NowSeconds() >= reviveAt;
 }
 
 bool GankerShouldRetreatTrigger::IsActive()

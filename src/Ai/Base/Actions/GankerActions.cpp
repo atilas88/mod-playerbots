@@ -5,8 +5,7 @@
 
 #include "GankerActions.h"
 
-#include <ctime>
-
+#include "GameTime.h"
 #include "GankerScheduler.h"
 #include "Group.h"
 #include "Map.h"
@@ -14,6 +13,12 @@
 #include "Playerbots.h"
 #include "RandomPlayerbotMgr.h"
 #include "SharedDefines.h"
+
+namespace
+{
+// Game time in seconds. The ganker timer values hold times on this clock.
+uint32 NowSeconds() { return static_cast<uint32>(GameTime::GetGameTime().count()); }
+}  // namespace
 
 bool StalkGankerTargetAction::isUseful()
 {
@@ -98,7 +103,7 @@ bool CampGankerCorpseAction::Execute(Event /*event*/)
     if (!target)
         return false;
 
-    uint32 now = (uint32)time(nullptr);
+    uint32 now = NowSeconds();
     uint32 campUntil = AI_VALUE(uint32, "ganker camp until");
 
     if (campUntil == 0)
@@ -147,7 +152,7 @@ bool GankerStartReviveTimerAction::Execute(Event /*event*/)
     if (maxDelay < minDelay)
         maxDelay = minDelay;
     uint32 delay = (minDelay == maxDelay) ? minDelay : urand(minDelay, maxDelay);
-    uint32 reviveAt = (uint32)time(nullptr) + delay;
+    uint32 reviveAt = NowSeconds() + delay;
     SET_AI_VALUE(uint32, "ganker revive at", reviveAt);
 
     LOG_INFO("playerbots",
